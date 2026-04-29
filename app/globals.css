@@ -1,26 +1,196 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* ═══════════════════════════════════════════════════════
+   BOLU HABER — Design System
+   NTV / CNN Türk tarzı kurumsal haber portali
+   ═══════════════════════════════════════════════════════ */
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Marka Renkleri */
+  --color-primary: #c0001e;        /* Ana kırmızı - logo, başlıklar */
+  --color-primary-dark: #8b0000;   /* Koyu kırmızı - sticky nav */
+  --color-primary-light: #e8001f;  /* Açık kırmızı - hover */
+
+  /* Nötr Renkler */
+  --color-bg: #f4f4f4;             /* Sayfa arka planı */
+  --color-surface: #ffffff;        /* Kart, blok arka planı */
+  --color-border: #e0e0e0;         /* Kenarlık rengi */
+  --color-border-dark: #cccccc;
+
+  /* Metin Renkleri */
+  --color-text-primary: #111111;
+  --color-text-secondary: #444444;
+  --color-text-muted: #888888;
+  --color-text-white: #ffffff;
+
+  /* Tipografi */
+  --font-heading: var(--font-merriweather), Georgia, serif;
+  --font-body: var(--font-inter), system-ui, sans-serif;
+
+  /* Container */
+  --container-width: 1140px;
+  --container-padding: 1rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* ── Reset & Base ────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+a { text-decoration: none; color: inherit; }
+img { max-width: 100%; height: auto; display: block; }
+
+/* ── Container ───────────────────────────────────────── */
+.site-container {
+  max-width: var(--container-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--container-padding);
+  padding-right: var(--container-padding);
+}
+
+/* ── Ticker (Son Dakika Kayan Bant) ──────────────────── */
+@keyframes ticker-slide {
+  0%   { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.ticker-track {
+  animation: ticker-slide 35s linear infinite;
+  white-space: nowrap;
+}
+
+.ticker-track:hover { animation-play-state: paused; }
+
+/* ── News Card Hover ─────────────────────────────────── */
+.news-card-img {
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.news-card:hover .news-card-img {
+  transform: scale(1.08);
+}
+
+.news-card {
+  transition: all 0.3s ease;
+}
+
+/* ── Smooth Scroll ───────────────────────────────────── */
+html {
+  scroll-behavior: smooth;
+}
+
+/* ── Custom Scrollbar ────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c0001e;
+}
+
+/* ── Premium Utilities ───────────────────────────────── */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.shadow-premium {
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08);
+}
+
+/* ── Section Header (Kategori Başlığı) ───────────────── */
+.section-header {
+  border-left: 4px solid var(--color-primary);
+  padding-left: 12px;
+  margin-bottom: 16px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+/* ── Breaking Label ──────────────────────────────────── */
+.breaking-label {
+  background: var(--color-primary);
+  color: white;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+
+
+/* ── Sticky Nav Shadow ───────────────────────────────── */
+.sticky-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+/* ── Hero Slider Dots ────────────────────────────────── */
+.slider-dot {
+  width: 28px;
+  height: 4px;
+  background: rgba(255,255,255,0.4);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.slider-dot.active {
+  background: white;
+}
+
+/* ── Most Read Number Badge ─────────────────────────── */
+.rank-badge {
+  font-size: 22px;
+  font-weight: 900;
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  line-height: 1;
+  min-width: 28px;
+}
+
+/* ── Economy Bar (Döviz) ─────────────────────────────── */
+.economy-bar {
+  background: #1a1a2e;
+  color: #ffffff;
+  font-size: 12px;
+  border-bottom: 1px solid #333;
+}
+
+/* ── Utility Classes ─────────────────────────────────── */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.font-heading { font-family: var(--font-heading); }
+
+/* ── Responsive Grid ─────────────────────────────────── */
+@media (max-width: 768px) {
+  :root { --container-padding: 0.75rem; }
 }

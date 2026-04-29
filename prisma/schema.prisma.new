@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 1. Kullanıcılar ve Roller
+model User {
+  id            Int       @id @default(autoincrement())
+  name          String
+  email         String    @unique
+  password      String
+  bio           String?   @db.Text
+  avatarUrl     String?
+  role          Role      @default(USER)
+  posts         NewsPost[]
+  comments      Comment[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  emailVerified DateTime?
+  accounts      Account[]
+  sessions      Session[]
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  AUTHOR
+  USER
+}
+
+// 2. Kategoriler (Hiyerarşik)
+model Category {
+  id          Int        @id @default(autoincrement())
+  name        String
+  slug        String     @unique
+  description String?
+  color       String?    @default("#8B0000")
+  order       Int        @default(0)
+  isActive    Boolean    @default(true)
+  parentId    Int?
+  parent      Category?  @relation("SubCategories", fields: [parentId], references: [id])
+  children    Category[] @relation("SubCategories")
+  posts       NewsPost[]
+}
+
+// 3. Haberler
+model NewsPost {
+  id          Int        @id @default(autoincrement())
+  title       String
+  slug        String     @unique
+  content     String     @db.Text
+  excerpt     String?    @db.Text
+  status      PostStatus @default(DRAFT)
+  viewCount   Int        @default(0)
+  isFeatured  Boolean    @default(false)
+  isTicker    Boolean    @default(false)
+  imageUrl    String?
+  metaTitle       String?
+  metaDescription String?
+
+  authorId    Int
+  author      User       @relation(fields: [authorId], references: [id])
+
+  categoryId  Int
+  category    Category   @relation(fields: [categoryId], references: [id])
+
+  featuredInBlocks HomepageBlock[] @relation("FeaturedBlock")
+  tags             Tag[]
+  comments         Comment[]
+
+  publishedAt DateTime?
+  deletedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  // Editörden direkt blok atama (C şıkkı): yayınlanınca bu bloğun başına geçer
+  pinnedToBlockId  String?  // HomepageBlock UUID
+  // Sağ panel back-references
+  sideIn1Blocks    HomepageBlock[] @relation("BlockSidePost1")
+  sideIn2Blocks    HomepageBlock[] @relation("BlockSidePost2")
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+// 4. Etiketler
+model Tag {
+  id    Int        @id @default(autoincrement())
+  name  String
+  slug  String     @unique
+  posts NewsPost[]
+}
+
+// 5. Yorumlar
+model Comment {
+  id          Int      @id @default(autoincrement())
+  content     String   @db.Text
+  isApproved  Boolean  @default(false)
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  
+  authorName  String?
+  authorEmail String?
+  
+  postId      Int
+  post        NewsPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+// 6. Anasayfa Blokları (CMS Kontrollü)
+model HomepageBlock {
+  id           String    @id @default(uuid())
+  title        String
+  categorySlug String?
+  colorHex     String    @default("#8B0000")
+  isActive     Boolean   @default(true)
+  order        Int       @default(0)
+  limit        Int       @default(5)
+  blockType    String    @default("category")
+  // Eski featured (geriye uyumluluk)
+  featuredPostId Int?
+  featuredPost   NewsPost? @relation("FeaturedBlock", fields: [featuredPostId], references: [id])
+  // Hibrit Sabitleme
+  pinnedPostIds  String?  @db.Text   // JSON: sabitlenmiş haber ID'leri (Int[]), sıralı
+  // Hero Slider Sağ Panel — bağımsız 2 kart
+  sidePost1Id    Int?
+  sidePost2Id    Int?
+  sidePost1      NewsPost? @relation("BlockSidePost1", fields: [sidePost1Id], references: [id])
+  sidePost2      NewsPost? @relation("BlockSidePost2", fields: [sidePost2Id], references: [id])
+  updatedAt    DateTime  @updatedAt
+}
+
+// 7. Vefat İlanları
+model Obituary {
+  id              Int      @id @default(autoincrement())
+  name            String
+  imageUrl        String?
+  deathDate       DateTime
+  funeralLocation String?
+  funeralTime     String?
+  description     String?  @db.Text
+  district        District @default(MERKEZ)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+enum District {
+  MERKEZ
+  GEREDE
+  MENGEN
+  MUDURNU
+  GOYNUK
+  YENICAGA
+  DORTDIVAN
+  SEBEN
+  KIBRISCIK
+}
+
+// 8. Site Ayarıları (Singleton)
+model SiteSetting {
+  id               Int      @id @default(1)
+  siteName         String   @default("Bolu Haber")
+  siteTagline      String?  @default("Bolu'nun Haber Merkezi")
+  siteDescription  String?  @db.Text
+  logoUrl          String?
+  faviconUrl       String?
+  contactEmail     String?
+  phoneNumber      String?
+  address          String?
+  // Sosyal Medya
+  facebookUrl      String?
+  twitterUrl       String?
+  instagramUrl     String?
+  youtubeUrl       String?
+  whatsappUrl      String?
+  // SEO
+  metaKeywords     String?
+  // Footer
+  footerText       String?  @db.Text
+  // Widget Kontrolleri
+  showTicker       Boolean  @default(true)
+  showEconomyBar   Boolean  @default(true)
+  showWeatherBar   Boolean  @default(true)
+  showObituary     Boolean  @default(true)
+  showPharmacy     Boolean  @default(true)
+  // Admin Panel Güvenlik Slug'u (URL gizleme)
+  adminSlug        String   @default("yonetim")
+  updatedAt        DateTime @updatedAt
+}
+
+// 9. Reklam Yönetimi
+model Advertisement {
+  id           Int         @id @default(autoincrement())
+  name         String
+  imageUrl     String?                    // Görsel URL (opsiyonel)
+  targetUrl    String?                    // Tıklama URL'si
+  codeSnippet  String?     @db.Text       // Google AdSense / özel HTML
+  position     AdPosition
+  isActive     Boolean     @default(true)
+  startDate    DateTime?
+  endDate      DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+enum AdPosition {
+  HEADER_BANNER    // 728x90 - Header altı
+  SIDEBAR_TOP      // 300x250 - Sidebar üst
+  SIDEBAR_MID      // 300x250 - Sidebar orta
+  IN_CONTENT       // 600x200 - Haber içi
+  FOOTER_BANNER    // 728x90 - Footer üstü
+}
+
+// 10. NextAuth Adaptör Tabloları
+model Account {
+  id                String  @id @default(cuid())
+  userId            Int
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       Int
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
